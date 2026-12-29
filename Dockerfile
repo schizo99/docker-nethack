@@ -1,16 +1,16 @@
-FROM rust:buster AS builder
+FROM rust:trixie AS builder
 LABEL maintainer="schizo99@gmail.com"
 
 WORKDIR /build
 COPY ./nethack .
 
 RUN RUSTFLAGS="-C target-feature=+crt-static" cargo build --release --target x86_64-unknown-linux-gnu
-
-FROM debian:12-slim AS base
+#RUN mkdir -p /build/target/x86_64-unknown-linux-gnu/release/ && touch /build/target/x86_64-unknown-linux-gnu/release/nethack
+FROM debian:trixie-slim AS base
 
 # Set the Nethack version
-ENV NH_SHORT_VERSION=500
-ENV NH_VERSION=5.0.0
+ENV NH_SHORT_VERSION=501
+ENV NH_VERSION=5.0.1
 RUN \
   apt-get update && \
   DEBIAN_FRONTEND=noninteractive apt-get install -y autoconf bison \
@@ -27,12 +27,14 @@ RUN mkdir /home/nethack-temp/ && cd /home/nethack-temp/ && \
 ADD hints /home/nethack-temp/NetHack-$NH_VERSION/hints
 ADD games.txt /games.txt
 RUN cd /home/nethack-temp/NetHack-$NH_VERSION && \
-      sed -i '/enter_explore_mode(VOID_ARGS)/{n;s/{/{ return 0;/}' src/cmd.c && \
-      sh sys/unix/setup.sh hints && make fetch-lua && make all && make install
+      sed -i '/enter_explore_mode(void)/{n;s/{/{ return 0;/}' src/cmd.c && \
+      sh sys/unix/setup.sh sys/unix/hints/linux.501 && \
+      make HACKDIR=/nh$NH_SHORT_VERSION GAMEPERM=0755 VARDIRPERM=0755 all install
 
 RUN git clone https://github.com/paxed/dgamelaunch.git && \
   cp /games.txt dgamelaunch/games.txt && \
   cd dgamelaunch && \
+  sed -i '1i#define _XOPEN_SOURCE_EXTENDED 1' ee.c && \
   sed -i '/loggedin = 1/a \
     time_t rawtime; \
     struct tm *timeinfo; \
@@ -91,13 +93,13 @@ RUN mkdir /home/nethack/dgldir/inprogress-robots && chown games:games /home/neth
 
 RUN cp /usr/lib/x86_64-linux-gnu/libncurses.so.6 /home/nethack/lib && cp /usr/lib/x86_64-linux-gnu/libgcc_s.so.1 /home/nethack/lib
 
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y ssh sqlite3
 
 COPY --from=base /home/nethack /home/nethack
 # Create the SSH directory and set the appropriate permissions
-RUN mkdir /var/run/sshd && mknod /home/nethack/dev/null c 1 3
+RUN mkdir -p /var/run/sshd && mknod /home/nethack/dev/null c 1 3
 
 # Set root password (change it to a strong password)
 RUN echo 'root:härskaspelas' | chpasswd
