@@ -2,7 +2,7 @@ use console::Term;
 fn main() {
     let term = Term::stdout();
     let output = std::process::Command::new("/nh501/nethack")
-        .arg("-s")
+        .arg("-s -v all")
         .output()
         .expect("failed to execute process");
     let result = std::str::from_utf8(&output.stdout).expect("Failed to convert output to string");
