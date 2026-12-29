@@ -29,7 +29,7 @@ ADD games.txt /games.txt
 RUN cd /home/nethack-temp/NetHack-$NH_VERSION && \
       sed -i '/enter_explore_mode(void)/{n;s/{/{ return 0;/}' src/cmd.c && \
       sh sys/unix/setup.sh sys/unix/hints/linux.501 && \
-      make HACKDIR=/nh$NH_SHORT_VERSION GAMEPERM=0755 VARDIRPERM=0755 all install
+      make WANT_WIN_TTY=1 WANT_WIN_CURSES=1 HACKDIR=/nh$NH_SHORT_VERSION GAMEPERM=0755 VARDIRPERM=0755 all install
 
 RUN git clone https://github.com/paxed/dgamelaunch.git && \
   cp /games.txt dgamelaunch/games.txt && \
