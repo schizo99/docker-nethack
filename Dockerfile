@@ -9,8 +9,8 @@ RUN RUSTFLAGS="-C target-feature=+crt-static" cargo build --release --target x86
 FROM debian:12-slim AS base
 
 # Set the Nethack version
-ENV NH_SHORT_VERSION=500
-ENV NH_VERSION=5.0.0
+ENV NH_SHORT_VERSION=501
+ENV NH_VERSION=5.0.1
 RUN \
   apt-get update && \
   DEBIAN_FRONTEND=noninteractive apt-get install -y autoconf bison \
